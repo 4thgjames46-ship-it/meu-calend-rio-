@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Meu Calendário</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    min-height:100vh;
+    background:linear-gradient(150deg,#0f0c29,#302b63,#1a1a2e);
+    font-family:Georgia,serif;
+    color:#fff;
+  }
+
+  /* ── HEADER ── */
+  #header{
+    padding:22px 20px 14px;
+    border-bottom:1px solid rgba(255,255,255,0.08);
+    background:rgba(10,8,30,0.97);
+    position:sticky;top:0;z-index:90;
+    backdrop-filter:blur(14px);
+  }
+  .header-top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;max-width:860px;margin:0 auto}
+  h1{font-size:22px;font-weight:bold}
+  #device-badge{
+    background:rgba(104,211,145,0.15);
+    border:1px solid rgba(104,211,145,0.3);
+    color:#68D391;font-size:10px;padding:2px 9px;
+    border-radius:20px;font-weight:bold;letter-spacing:1px;
+  }
+  #total-label{color:#718096;font-size:12px;margin-top:3px}
+
+  /* month nav */
+  .month-nav{display:flex;align-items:center;justify-content:space-between;margin-top:14px;max-width:860px;margin-left:auto;margin-right:auto}
+  .nav-btn{
+    background:rgba(255,255,255,0.07);
+    border:1px solid rgba(255,255,255,0.12);
+    color:#fff;border-radius:10px;
+    width:42px;height:42px;font-size:24px;
+    cursor:pointer;display:flex;align-items:center;justify-content:center;
+    flex-shrink:0;
+  }
+  #month-label{font-size:18px;font-weight:bold;letter-spacing:3px}
+
+  /* ── SHARE BTN (desktop only) ── */
+  #btn-share-top{
+    background:linear-gradient(135deg,#25D366,#128C7E);
+    color:#fff;border:none;border-radius:13px;
+    padding:11px 18px;font-family:Georgia,serif;
+    font-weight:bold;font-size:14px;cursor:pointer;
+    display:flex;align-items:center;gap:8px;
+    box-shadow:0 4px 18px rgba(37,211,102,0.35);
+    transition:transform .2s;
+  }
+  #btn-share-top:hover{transform:scale(1.04)}
+
+  /* ── CALENDAR GRID ── */
+  #cal-wrap{max-width:860px;margin:0 auto;padding:0 14px}
+  #day-headers{display:grid;grid-template-columns:repeat(7,1fr);padding:10px 0 4px}
+  .dh{text-align:center;color:#4a5568;font-size:11px;font-weight:bold;letter-spacing:1px}
+  #cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+
+  .cell{
+    min-height:82px;border-radius:12px;padding:8px 7px;
+    cursor:pointer;border:1px solid rgba(255,255,255,0.07);
+    background:rgba(255,255,255,0.025);
+    transition:all .18s;display:flex;flex-direction:column;
+  }
+  .cell:hover{background:rgba(255,255,255,0.11);transform:scale(1.03)}
+  .cell.today{border:2px solid #68D391;background:rgba(104,211,145,0.10)}
+  .cell.has-ev{background:rgba(255,255,255,0.06)}
+  .cell-num{font-size:14px;margin-bottom:4px;display:flex;align-items:center;gap:3px}
+  .cell-num.today-num{color:#68D391;font-weight:bold}
+  .today-dot{width:5px;height:5px;border-radius:50%;background:#68D391;display:inline-block}
+  .chip{
+    border-radius:4px;padding:2px 5px;font-size:10px;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    margin-bottom:2px;cursor:pointer;border-left:3px solid;
+  }
+  .more{font-size:10px;color:#718096;padding-left:4px}
+
+  /* mobile dots */
+  .dots{display:flex;gap:3px;flex-wrap:wrap;justify-content:center;margin-top:2px}
+  .dot{width:5px;height:5px;border-radius:50%;display:inline-block}
+
+  /* ── DETAIL PANEL (mobile) ── */
+  #detail-panel{
+    margin:14px 14px 0;
+    background:rgba(255,255,255,0.05);
+    border-radius:16px;
+    border:1px solid rgba(255,255,255,0.1);
+    overflow:hidden;display:none;
+  }
+  .detail-head{padding:11px 14px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,0.08)}
+  .detail-head span{color:#fff;font-size:13px;font-weight:bold}
+  .detail-btns{display:flex;gap:8px}
+  .detail-ev{padding:12px 14px;display:flex;align-items:center;gap:10px;border-bottom:1px solid rgba(255,255,255,0.05);cursor:pointer}
+  .detail-bar{width:4px;height:34px;border-radius:2px;flex-shrink:0}
+  .detail-icon{font-size:18px}
+  .detail-title{color:#fff;font-size:14px;font-weight:bold}
+  .detail-time{color:#718096;font-size:12px}
+  .detail-arrow{color:#4a5568;font-size:18px}
+
+  /* ── MOBILE BOTTOM BAR ── */
+  #bottom-bar{
+    position:fixed;bottom:0;left:0;right:0;
+    background:rgba(10,8,30,0.97);
+    backdrop-filter:blur(16px);
+    border-top:1px solid rgba(255,255,255,0.09);
+    padding:10px 14px;display:none;gap:10px;z-index:200;
+  }
+  #btn-new-mob{
+    flex:1;background:rgba(102,126,234,0.18);
+    border:1px solid rgba(102,126,234,0.35);
+    color:#fff;border-radius:12px;padding:13px;
+    font-size:14px;cursor:pointer;font-family:Georgia,serif;
+  }
+  #btn-share-mob{
+    flex:1;background:linear-gradient(135deg,#25D366,#128C7E);
+    border:none;color:#fff;border-radius:12px;padding:13px;
+    font-size:14px;cursor:pointer;font-family:Georgia,serif;
+    font-weight:bold;display:flex;align-items:center;justify-content:center;gap:7px;
+    box-shadow:0 4px 14px rgba(37,211,102,0.3);
+  }
+
+  /* ── MODAL OVERLAY ── */
+  .overlay{
+    position:fixed;inset:0;
+    background:rgba(0,0,0,0.72);
+    backdrop-filter:blur(8px);
+    display:none;align-items:flex-end;justify-content:center;
+    z-index:1000;
+  }
+  .overlay.open{display:flex}
+  .modal-box{
+    background:linear-gradient(135deg,#1c1a35,#16213e);
+    border:1px solid rgba(255,255,255,0.1);
+    border-radius:20px;padding:26px;
+    width:100%;max-width:430px;
+    box-shadow:0 28px 70px rgba(0,0,0,0.6);
+    animation:fadeIn .2s ease;
+  }
+
+  /* mobile bottom sheet */
+  @media(max-width:767px){
+    .overlay{align-items:flex-end}
+    .modal-box{
+      border-radius:20px 20px 0 0;
+      max-width:100%;
+      padding:18px 18px 44px;
+      animation:slideUp .3s ease;
+      max-height:90vh;overflow-y:auto;
+    }
+    .dragger{width:34px;height:4px;background:rgba(255,255,255,0.18);border-radius:2px;margin:0 auto 14px}
+  }
+  @media(min-width:768px){
+    .overlay{align-items:center}
+    .dragger{display:none}
+  }
+
+  @keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+  /* modal form */
+  .modal-title{color:#fff;font-size:18px;margin-bottom:16px}
+  .field-label{color:#718096;font-size:11px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;margin-bottom:7px}
+  .field-input{
+    width:100%;background:rgba(255,255,255,0.07);
+    border:1px solid rgba(255,255,255,0.13);
+    border-radius:10px;padding:11px 13px;
+    color:#fff;font-family:Georgia,serif;font-size:15px;
+    margin-bottom:14px;outline:none;display:block;
+  }
+  .icon-grid{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+  .icon-btn{
+    background:rgba(255,255,255,0.05);
+    border:2px solid transparent;
+    border-radius:8px;padding:5px 9px;
+    cursor:pointer;font-size:18px;
+  }
+  .icon-btn.sel{background:rgba(255,255,255,0.2);border-color:#68D391}
+  .color-grid{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+  .color-btn{width:28px;height:28px;border-radius:50%;border:none;cursor:pointer;outline:none}
+  .color-btn.sel{outline:3px solid #fff;outline-offset:2px}
+  .modal-actions{display:flex;gap:10px}
+  .btn-save{flex:1;background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;border:none;border-radius:11px;padding:13px;cursor:pointer;font-family:Georgia,serif;font-size:14px;font-weight:bold}
+  .btn-del{background:rgba(229,62,62,0.18);color:#FC8181;border:1px solid rgba(252,129,129,0.5);border-radius:11px;padding:13px 14px;cursor:pointer;font-size:15px}
+  .btn-cancel{background:rgba(255,255,255,0.05);color:#718096;border:1px solid rgba(255,255,255,0.1);border-radius:11px;padding:13px 14px;cursor:pointer}
+
+  /* share modal */
+  .share-icon{font-size:42px;text-align:center}
+  .wa-preview{
+    background:rgba(37,211,102,0.07);
+    border:1px solid rgba(37,211,102,0.18);
+    border-radius:12px;padding:12px;margin-bottom:14px;
+    max-height:130px;overflow-y:auto;
+  }
+  .wa-preview pre{color:#9ae6b4;font-size:10px;white-space:pre-wrap;font-family:monospace}
+  .wa-hint{color:#4a5568;font-size:11px;margin:-10px 0 16px}
+  .btn-wa{flex:1;background:linear-gradient(135deg,#25D366,#128C7E);color:#fff;border:none;border-radius:11px;padding:13px;cursor:pointer;font-family:Georgia,serif;font-size:14px;font-weight:bold;display:flex;align-items:center;justify-content:center;gap:8px}
+
+  /* toast */
+  #toast{
+    position:fixed;left:50%;transform:translateX(-50%);
+    background:rgba(15,12,41,0.96);
+    border:1px solid rgba(255,255,255,0.12);
+    backdrop-filter:blur(12px);
+    color:#fff;padding:10px 22px;border-radius:20px;
+    font-family:Georgia,serif;font-size:13px;font-weight:bold;
+    box-shadow:0 6px 24px rgba(0,0,0,0.4);
+    z-index:9999;white-space:nowrap;
+    bottom:30px;display:none;
+    animation:fadeIn .25s ease;
+  }
+
+  /* misc btn styles */
+  .sm-btn{background:rgba(102,126,234,0.3);border:none;color:#fff;border-radius:8px;padding:5px 10px;font-size:12px;cursor:pointer}
+  .xs-btn{background:rgba(255,255,255,0.07);border:none;color:#a0aec0;border-radius:8px;padding:5px 10px;font-size:12px;cursor:pointer}
+
+  /* scrollbar */
+  ::-webkit-scrollbar{width:5px}
+  ::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.15);border-radius:4px}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div id="header">
+  <div class="header-top">
+    <div>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px">
+        <h1>🗓️ Meu Calendário</h1>
+        <span id="device-badge">🖥️ Desktop</span>
+      </div>
+      <div id="total-label">0 eventos em —</div>
+    </div>
+    <button id="btn-share-top" onclick="openShare()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+      Compartilhar no WhatsApp
+    </button>
+  </div>
+  <div class="month-nav">
+    <button class="nav-btn" onclick="changeMonth(-1)">‹</button>
+    <span id="month-label"></span>
+    <button class="nav-btn" onclick="changeMonth(1)">›</button>
+  </div>
+</div>
+
+<!-- CALENDAR -->
+<div id="cal-wrap" style="padding-bottom:20px">
+  <div id="day-headers"></div>
+  <div id="cal-grid"></div>
+  <div id="detail-panel"></div>
+</div>
+
+<!-- BOTTOM BAR (mobile) -->
+<div id="bottom-bar">
+  <button id="btn-new-mob" onclick="openAdd(new Date().getDate())">➕ Novo Evento</button>
+  <button id="btn-share-mob" onclick="openShare()">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+    WhatsApp
+  </button>
+</div>
+
+<!-- ADD/EDIT MODAL -->
+<div class="overlay" id="modal-add" onclick="closeAdd()">
+  <div class="modal-box" onclick="event.stopPropagation()">
+    <div class="dragger"></div>
+    <div class="modal-title" id="modal-add-title">➕ Novo Evento</div>
+
+    <div class="field-label">Título</div>
+    <input class="field-input" id="f-title" placeholder="Ex: Reunião de trabalho" onkeydown="if(event.key==='Enter')saveEvent()"/>
+
+    <div class="field-label">Horário (opcional)</div>
+    <input class="field-input" id="f-time" type="time"/>
+
+    <div class="field-label">Ícone</div>
+    <div class="icon-grid" id="icon-grid"></div>
+
+    <div class="field-label">Cor</div>
+    <div class="color-grid" id="color-grid"></div>
+
+    <div class="modal-actions">
+      <button class="btn-save" onclick="saveEvent()" id="btn-save-lbl">Adicionar</button>
+      <button class="btn-del" id="btn-del" onclick="deleteEvent()" style="display:none">🗑️</button>
+      <button class="btn-cancel" onclick="closeAdd()">✕</button>
+    </div>
+  </div>
+</div>
+
+<!-- SHARE MODAL -->
+<div class="overlay" id="modal-share" onclick="closeShare()">
+  <div class="modal-box" onclick="event.stopPropagation()">
+    <div class="dragger"></div>
+    <div class="share-icon">📲</div>
+    <div style="text-align:center;margin-bottom:16px">
+      <div style="color:#fff;font-size:18px;font-weight:bold;margin:8px 0 3px">Compartilhar via WhatsApp</div>
+      <div id="share-subtitle" style="color:#718096;font-size:12px"></div>
+    </div>
+
+    <div class="wa-preview"><pre id="wa-preview-text"></pre></div>
+
+    <div class="field-label">📱 Número (opcional)</div>
+    <input class="field-input" id="f-phone" placeholder="Ex: 5511999999999" inputmode="numeric"/>
+    <div class="wa-hint">Código do país + DDD + número, sem espaços</div>
+
+    <div class="modal-actions">
+      <button class="btn-wa" onclick="doShare()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+        Abrir WhatsApp
+      </button>
+      <button class="btn-cancel" onclick="closeShare()">✕</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+/* ── constants ── */
+const MONTHS = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+const DAYS_SHORT = ["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
+const DAYS_FULL  = ["Domingo","Segunda","Terça","Quarta","Quinta","Sexta","Sábado"];
+const COLORS = ["#FF6B6B","#4ECDC4","#45B7D1","#96CEB4","#FFEAA7","#DDA0DD","#98D8C8","#F7DC6F","#BB8FCE","#F0B27A"];
+const ICONS  = ["📅","🎂","🏥","💼","✈️","🎉","🏋️","📚","🍕","💡","🔔","⭐","🎯","🌟","❤️"];
+
+/* ── state ── */
+const today = new Date();
+let curYear  = today.getFullYear();
+let curMonth = today.getMonth();
+let events   = {};          // "YYYY-MM-DD" → [{title,time,color,icon}]
+let selDay   = null;
+let editIdx  = null;
+let selColor = COLORS[0];
+let selIcon  = ICONS[0];
+let isMobile = false;
+let detailDay = null;
+
+/* ── device detection ── */
+function detectDevice() {
+  const ua       = navigator.userAgent || "";
+  const mobileUA = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+  const small    = window.innerWidth < 768;
+  const touch    = navigator.maxTouchPoints > 1;
+  isMobile       = mobileUA || (small && touch);
+  const isTablet = !mobileUA && small && touch;
+  const label    = mobileUA ? "📱 Mobile" : isTablet ? "📱 Tablet" : "🖥️ Desktop";
+
+  document.getElementById("device-badge").textContent = label;
+  document.getElementById("btn-share-top").style.display = isMobile ? "none" : "flex";
+
+  const bb = document.getElementById("bottom-bar");
+  bb.style.display = isMobile ? "flex" : "none";
+
+  document.body.style.paddingBottom = isMobile ? "90px" : "0";
+
+  // cell height
+  document.querySelectorAll(".cell").forEach(c => {
+    c.style.minHeight = isMobile ? "54px" : "82px";
+  });
+}
+
+window.addEventListener("resize", () => { detectDevice(); renderCalendar(); });
+
+/* ── helpers ── */
+function makeKey(y, m, d) {
+  return `${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+}
+function getDayEvs(d) {
+  return events[makeKey(curYear, curMonth, d)] || [];
+}
+function daysInMonth(y, m) { return new Date(y, m+1, 0).getDate(); }
+function firstDayOf(y, m)  { return new Date(y, m, 1).getDay(); }
+function isToday(d) {
+  return d === today.getDate() && curMonth === today.getMonth() && curYear === today.getFullYear();
+}
+function totalEventsThisMonth() {
+  const prefix = `${curYear}-${String(curMonth+1).padStart(2,"0")}-`;
+  return Object.keys(events).filter(k => k.startsWith(prefix))
+    .reduce((a, k) => a + events[k].length, 0);
+}
+
+/* ── render ── */
+function renderCalendar() {
+  const dim = daysInMonth(curYear, curMonth);
+  const fd  = firstDayOf(curYear, curMonth);
+
+  // month label
+  document.getElementById("month-label").textContent =
+    MONTHS[curMonth].toUpperCase() + " " + curYear;
+
+  // total label
+  const tot = totalEventsThisMonth();
+  document.getElementById("total-label").textContent =
+    `${tot} evento${tot!==1?"s":""} em ${MONTHS[curMonth]} ${curYear}`;
+
+  // day headers
+  const dh = document.getElementById("day-headers");
+  dh.innerHTML = "";
+  DAYS_SHORT.forEach(d => {
+    const el = document.createElement("div");
+    el.className = "dh";
+    el.textContent = isMobile ? d[0] : d;
+    dh.appendChild(el);
+  });
+
+  // grid
+  const grid = document.getElementById("cal-grid");
+  grid.innerHTML = "";
+
+  // empty cells
+  for (let i = 0; i < fd; i++) {
+    grid.appendChild(document.createElement("div"));
+  }
+
+  // day cells
+  for (let d = 1; d <= dim; d++) {
+    const evs  = getDayEvs(d);
+    const tod  = isToday(d);
+    const hasEv = evs.length > 0;
+
+    const cell = document.createElement("div");
+    cell.className = "cell" + (tod?" today":"") + (hasEv&&!tod?" has-ev":"");
+    cell.style.minHeight = isMobile ? "54px" : "82px";
+
+    // number
+    const num = document.createElement("div");
+    num.className = "cell-num" + (tod?" today-num":"");
+    num.style.color = tod ? "#68D391" : "#cbd5e0";
+    num.style.fontSize = isMobile ? "13px" : "14px";
+    num.textContent = d;
+    if (tod) {
+      const dot = document.createElement("span");
+      dot.className = "today-dot";
+      num.appendChild(dot);
+    }
+    cell.appendChild(num);
+
+    if (isMobile) {
+      // dots
+      if (hasEv) {
+        const dots = document.createElement("div");
+        dots.className = "dots";
+        evs.slice(0,4).forEach(ev => {
+          const dot = document.createElement("span");
+          dot.className = "dot";
+          dot.style.background = ev.color;
+          dots.appendChild(dot);
+        });
+        if (evs.length > 4) {
+          const more = document.createElement("span");
+          more.style.fontSize = "8px"; more.style.color = "#718096";
+          more.textContent = "…";
+          dots.appendChild(more);
+        }
+        cell.appendChild(dots);
+      }
+      cell.onclick = () => {
+        if (hasEv) {
+          detailDay = (detailDay === d) ? null : d;
+          renderDetailPanel();
+        } else {
+          openAdd(d);
+        }
+      };
+    } else {
+      // chips
+      evs.slice(0,3).forEach((ev, idx) => {
+        const chip = document.createElement("div");
+        chip.className = "chip";
+        chip.style.background = ev.color + "28";
+        chip.style.borderLeftColor = ev.color;
+        chip.style.color = "#e2e8f0";
+        chip.textContent = ev.icon + " " + ev.title;
+        chip.onclick = e => { e.stopPropagation(); openEdit(d, idx); };
+        chip.onmouseenter = () => chip.style.background = ev.color + "50";
+        chip.onmouseleave = () => chip.style.background = ev.color + "28";
+        cell.appendChild(chip);
+      });
+      if (evs.length > 3) {
+        const more = document.createElement("div");
+        more.className = "more";
+        more.textContent = `+${evs.length-3} mais`;
+        cell.appendChild(more);
+      }
+      cell.onclick = () => openAdd(d);
+    }
+
+    grid.appendChild(cell);
+  }
+
+  renderDetailPanel();
+  detectDevice();
+}
+
+function renderDetailPanel() {
+  const panel = document.getElementById("detail-panel");
+  if (!isMobile || !detailDay) { panel.style.display = "none"; return; }
+  const evs = getDayEvs(detailDay);
+  if (evs.length === 0) { panel.style.display = "none"; return; }
+
+  panel.style.display = "block";
+  const dn = DAYS_FULL[new Date(curYear, curMonth, detailDay).getDay()];
+  const dateStr = `${String(detailDay).padStart(2,"0")}/${String(curMonth+1).padStart(2,"0")} — ${dn}`;
+
+  panel.innerHTML = `
+    <div class="detail-head">
+      <span>${dateStr}</span>
+      <div class="detail-btns">
+        <button class="sm-btn" onclick="openAdd(${detailDay})">+ Evento</button>
+        <button class="xs-btn" onclick="detailDay=null;renderDetailPanel()">✕</button>
+      </div>
+    </div>
+  `;
+
+  evs.forEach((ev, idx) => {
+    const row = document.createElement("div");
+    row.className = "detail-ev";
+    row.innerHTML = `
+      <div class="detail-bar" style="background:${ev.color}"></div>
+      <div class="detail-icon">${ev.icon}</div>
+      <div style="flex:1">
+        <div class="detail-title">${ev.title}</div>
+        ${ev.time ? `<div class="detail-time">⏰ ${ev.time}</div>` : ""}
+      </div>
+      <div class="detail-arrow">›</div>
+    `;
+    row.onclick = () => openEdit(detailDay, idx);
+    panel.appendChild(row);
+  });
+}
+
+/* ── navigation ── */
+function changeMonth(dir) {
+  curMonth += dir;
+  if (curMonth > 11) { curMonth = 0; curYear++; }
+  if (curMonth < 0)  { curMonth = 11; curYear--; }
+  detailDay = null;
+  renderCalendar();
+}
+
+/* ── add modal ── */
+function openAdd(d) {
+  selDay  = d;
+  editIdx = null;
+  selColor = COLORS[0];
+  selIcon  = ICONS[0];
+  document.getElementById("f-title").value = "";
+  document.getElementById("f-time").value  = "";
+  document.getElementById("modal-add-title").textContent =
+    `➕ Novo Evento — ${String(d).padStart(2,"0")}/${String(curMonth+1).padStart(2,"0")}`;
+  document.getElementById("btn-save-lbl").textContent = "Adicionar";
+  document.getElementById("btn-del").style.display = "none";
+  buildIconGrid();
+  buildColorGrid();
+  document.getElementById("modal-add").classList.add("open");
+  setTimeout(() => document.getElementById("f-title").focus(), 100);
+}
+
+function openEdit(d, idx) {
+  const ev = getDayEvs(d)[idx];
+  selDay   = d;
+  editIdx  = idx;
+  selColor = ev.color;
+  selIcon  = ev.icon;
+  document.getElementById("f-title").value = ev.title;
+  document.getElementById("f-time").value  = ev.time || "";
+  document.getElementById("modal-add-title").textContent = "✏️ Editar Evento";
+  document.getElementById("btn-save-lbl").textContent = "Salvar";
+  document.getElementById("btn-del").style.display = "inline-block";
+  buildIconGrid();
+  buildColorGrid();
+  document.getElementById("modal-add").classList.add("open");
+}
+
+function closeAdd() {
+  document.getElementById("modal-add").classList.remove("open");
+}
+
+function saveEvent() {
+  const title = document.getElementById("f-title").value.trim();
+  if (!title) return;
+  const time = document.getElementById("f-time").value;
+  const k    = makeKey(curYear, curMonth, selDay);
+  const ev   = { title, time, color: selColor, icon: selIcon };
+
+  if (!events[k]) events[k] = [];
+  if (editIdx !== null) events[k][editIdx] = ev;
+  else events[k].push(ev);
+
+  closeAdd();
+  renderCalendar();
+  showToast("✅ Evento salvo!");
+}
+
+function deleteEvent() {
+  const k = makeKey(curYear, curMonth, selDay);
+  if (events[k]) {
+    events[k].splice(editIdx, 1);
+    if (events[k].length === 0) delete events[k];
+  }
+  closeAdd();
+  renderCalendar();
+  showToast("🗑️ Evento removido!");
+}
+
+/* ── icon & color pickers ── */
+function buildIconGrid() {
+  const grid = document.getElementById("icon-grid");
+  grid.innerHTML = "";
+  ICONS.forEach(ic => {
+    const btn = document.createElement("button");
+    btn.className = "icon-btn" + (ic === selIcon ? " sel" : "");
+    btn.textContent = ic;
+    btn.onclick = () => { selIcon = ic; buildIconGrid(); };
+    grid.appendChild(btn);
+  });
+}
+
+function buildColorGrid() {
+  const grid = document.getElementById("color-grid");
+  grid.innerHTML = "";
+  COLORS.forEach(c => {
+    const btn = document.createElement("button");
+    btn.className = "color-btn" + (c === selColor ? " sel" : "");
+    btn.style.background = c;
+    btn.onclick = () => { selColor = c; buildColorGrid(); };
+    grid.appendChild(btn);
+  });
+}
+
+/* ── share modal ── */
+function openShare() {
+  document.getElementById("share-subtitle").textContent =
+    `Resumo de ${MONTHS[curMonth]} ${curYear}`;
+  document.getElementById("wa-preview-text").textContent = buildWAText();
+  document.getElementById("f-phone").value = "";
+  document.getElementById("modal-share").classList.add("open");
+}
+
+function closeShare() {
+  document.getElementById("modal-share").classList.remove("open");
+}
+
+function doShare() {
+  const text  = buildWAText();
+  const phone = document.getElementById("f-phone").value.replace(/\D/g,"");
+  const url   = (phone ? `https://wa.me/${phone}` : "https://wa.me/") +
+                `?text=${encodeURIComponent(text)}`;
+  window.open(url, "_blank");
+  closeShare();
+  showToast("📲 WhatsApp aberto!");
+}
+
+function buildWAText() {
+  const dim = daysInMonth(curYear, curMonth);
+  let msg = `📆 *${MONTHS[curMonth]} ${curYear}* — Resumo de Eventos\n\n`;
+  let has = false;
+  for (let d = 1; d <= dim; d++) {
+    const evs = getDayEvs(d);
+    if (evs.length > 0) {
+      has = true;
+      const dn = DAYS_SHORT[new Date(curYear, curMonth, d).getDay()];
+      msg += `*${String(d).padStart(2,"0")}/${String(curMonth+1).padStart(2,"0")} (${dn})*\n`;
+      evs.forEach(ev => {
+        msg += `  ${ev.icon} ${ev.title}${ev.time ? ` — ⏰ ${ev.time}` : ""}\n`;
+      });
+      msg += "\n";
+    }
+  }
+  if (!has) msg += "_Nenhum evento registrado neste mês._\n";
+  return msg + "\n_Enviado via Calendário 📅_";
+}
+
+/* ── toast ── */
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.style.display = "block";
+  t.style.bottom  = isMobile ? "105px" : "30px";
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.style.display = "none", 2500);
+}
+
+/* ── init ── */
+detectDevice();
+renderCalendar();
+</script>
+</body>
+</html>
